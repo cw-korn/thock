@@ -1,0 +1,5 @@
+bin/
+obj/
+/preview/
+/dist/
+.DS_Store
