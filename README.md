@@ -12,7 +12,10 @@ More sounds: any [Mechvibes](https://mechvibes.com/) sound pack works. Tray menu
 *Sound → Get more sounds…* opens `%APPDATA%\Thock\packs`. Unzip a pack's folder (the one
 with `config.json`) into it and pick it from the menu.
 
-## Installing on the Windows laptop
+## Installing on Windows
+
+There's no ready-made download yet, so [build it](#building-works-on-macos-too) first. That creates
+`dist/Thock.exe`.
 
 1. Copy `dist/Thock.exe` to the laptop (USB, Google Drive, LINE, anything).
 2. Double-click it. If Windows says **"Windows protected your PC"**, click
