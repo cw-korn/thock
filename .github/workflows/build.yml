@@ -1,0 +1,92 @@
+name: Build
+
+# Every push builds Thock.exe and tries installing it on a clean Windows machine.
+# A new tag like v0.2.0, pushed or made by creating a release on the GitHub website,
+# also publishes that exe as a release.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = @()
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $version = "-p:Version=$($env:GITHUB_REF_NAME.TrimStart('v'))" }
+          dotnet publish src/Thock -c Release -o dist @version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Item dist/Thock.exe | Format-List Name, Length, VersionInfo
+
+      - name: Install and run it
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Thock"
+          $installed = "$dir\Thock.exe"
+          # With a copy already in place Thock updates it without asking, so nobody has to click Yes.
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Set-Content $installed 'old version'
+          Start-Process dist/Thock.exe
+          $deadline = (Get-Date).AddSeconds(60)
+          do {
+            Start-Sleep 1
+            $running = Get-Process Thock -ErrorAction SilentlyContinue | Where-Object Path -eq $installed
+          } until ($running -or (Get-Date) -gt $deadline)
+          if (-not $running) { throw 'The installed Thock never started.' }
+          Start-Sleep 10
+          if ($running.HasExited) { throw 'The installed Thock quit by itself.' }
+          if ((Get-FileHash $installed).Hash -ne (Get-FileHash dist/Thock.exe).Hash) { throw 'The installed exe is not the one just built.' }
+          $run = (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run).Thock
+          if ($run -ne "`"$installed`" --autostart") { throw "Wrong autostart entry: $run" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Thock.lnk")) { throw 'No Start menu shortcut.' }
+          Get-ChildItem "$env:APPDATA\Thock" -Filter *.log -ErrorAction SilentlyContinue | Get-Content
+          Stop-Process $running -Force
+          'Installed, running and set to start with Windows.'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Thock
+          path: dist/Thock.exe
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Thock
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'EOF'
+          Download **Thock.exe** below, double-click it and click **Yes**. It needs 64-bit Windows 10 or 11, and no admin rights.
+
+          If Windows says "Windows protected your PC", click **More info → Run anyway**. It appears because the app isn't code-signed.
+
+          Already have Thock? Run the new Thock.exe the same way and it replaces the old one.
+          EOF
+          # A release made on the GitHub website already exists by now, so only add the exe to it.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Thock.exe --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" Thock.exe --verify-tag --title "Thock ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          fi
