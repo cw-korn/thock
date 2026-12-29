@@ -16,18 +16,19 @@ with `config.json`) into it and pick it from the menu.
 
 ## Installing on Windows
 
-There's no ready-made download yet, so [build it](#building-works-on-macos-too) first. That creates
-`dist/Thock.exe`.
+**[Download Thock.exe](https://github.com/cw-korn/thock/releases/latest/download/Thock.exe)**
+(64-bit Windows 10 or 11)
 
-1. Copy `dist/Thock.exe` to the laptop (USB, Google Drive, LINE, anything).
-2. Double-click it. If Windows says **"Windows protected your PC"**, click
-   **More info → Run anyway** (it appears because the app isn't code-signed).
+1. Open the downloaded `Thock.exe`. If the browser warns that the file isn't commonly
+   downloaded, choose to keep it.
+2. If Windows says **"Windows protected your PC"**, click **More info → Run anyway** (it
+   appears because the app isn't code-signed).
 3. Click **Yes** to install. That's it: Thock starts now and with every login.
 
 Click the pink keycap in the tray (the **^** next to the clock) to pick a sound, change the
 volume or mute it. Drag the icon out of the ^ area onto the taskbar to keep it visible.
 
-- **Update:** run a newer `Thock.exe` the same way. It closes the old one and replaces it.
+- **Update:** download `Thock.exe` again and run it the same way. It closes the old one and replaces it.
 - **Uninstall:** tray menu → *Uninstall Thock…*
 - Nothing needs admin rights. It lives in `%LOCALAPPDATA%\Programs\Thock`, settings in
   `%APPDATA%\Thock`.
@@ -38,6 +39,14 @@ Needs the .NET 10 SDK.
 
 ```bash
 dotnet publish src/Thock -c Release -o dist
+```
+
+That creates `dist/Thock.exe`. To publish a new version for everyone, push a version tag. GitHub
+builds it, test-installs it on Windows and adds it to the
+[releases](https://github.com/cw-korn/thock/releases):
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
 Hear the sounds without Windows: this writes `preview/<pack>.wav`.
