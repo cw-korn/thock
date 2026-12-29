@@ -4,6 +4,8 @@ Mechanical keyboard sounds for Windows laptops, in the spirit of Klack on macOS.
 A tray app: every key press and release plays a real recorded switch sound, panned left or
 right by where the key sits on the keyboard.
 
+![Thock's tray menu, with the list of switch sounds open](docs/preview.png)
+
 Built-in sounds: Creamy, Holy Panda, MX Brown, MX Blue, NK Cream, Topre, EG Oreo,
 Cherry MX Blue and Cherry MX Black. The first four have separate press and release
 recordings, like Klack.
