@@ -77,3 +77,5 @@ The bundled sound packs in [packs/bundled](packs/bundled) come from the
 [license](packs/MECHVIBES-LICENSE)). Holy Panda and the full-travel packs originally come
 from [tplai/kbsim](https://github.com/tplai/kbsim) (MIT, [license](packs/HOLY-PANDAS-LICENSE)).
 Only the display names in each `config.json` were changed.
+
+Thock's own code is under the [MIT license](LICENSE). The sound packs keep the licenses above.
