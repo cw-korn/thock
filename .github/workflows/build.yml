@@ -26,7 +26,7 @@ jobs:
         shell: pwsh
         run: |
           $version = @()
-          if ($env:GITHUB_REF_TYPE -eq 'tag') { $version = "-p:Version=$($env:GITHUB_REF_NAME.TrimStart('v'))" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $version = @("-p:Version=$($env:GITHUB_REF_NAME.TrimStart('v'))") }
           dotnet publish src/Thock -c Release -o dist @version
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-Item dist/Thock.exe | Format-List Name, Length, VersionInfo
@@ -63,7 +63,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag'
+    # main also runs this, to fill in a release whose own build failed.
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -84,6 +85,12 @@ jobs:
 
           Already have Thock? Run the new Thock.exe the same way and it replaces the old one.
           EOF
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            # Only fill in a latest release that has no exe. Never replace one.
+            missing=$(gh release view --json tagName,assets --jq 'select(any(.assets[]; .name == "Thock.exe") | not) | .tagName' 2>/dev/null || true)
+            if [ -n "$missing" ]; then gh release upload "$missing" Thock.exe; fi
+            exit 0
+          fi
           # A release made on the GitHub website already exists by now, so only add the exe to it.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" Thock.exe --clobber
